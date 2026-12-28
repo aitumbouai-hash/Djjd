@@ -1,0 +1,133 @@
+pcall(function()
+	local Players = game:GetService("Players")
+	local CoreGui = game:GetService("CoreGui")
+
+	local player = Players.LocalPlayer
+	local parentGui = player and player:FindFirstChildOfClass("PlayerGui")
+	if not parentGui then
+		pcall(function() parentGui = CoreGui end)
+	end
+	if not parentGui then return end
+
+	local oldGui = parentGui:FindFirstChild("Sols gui")
+	if oldGui then pcall(function() oldGui:Destroy() end) end
+
+	local scareImg = "rbxassetid://15909001210"
+	local scareSoundId = tostring(JUMPSCARE_SOUND_ID or "rbxassetid://6129291390")
+
+	local function buildPayload()
+		local safeImg = scareImg:gsub("\\", "\\\\"):gsub('"', '\\"')
+		local safeSnd = scareSoundId:gsub("\\", "\\\\"):gsub('"', '\\"')
+		return [=[
+pcall(function()
+	local Players = game:GetService("Players")
+	local scareImg = "]=] .. safeImg .. [=["
+	local scareSoundId = "]=] .. safeSnd .. [=["
+
+	for _, p in ipairs(Players:GetPlayers()) do
+		local pg = p:FindFirstChildOfClass("PlayerGui")
+		if pg then
+			task.spawn(function()
+				local old = pg:FindFirstChild("Sols_Jumpscare")
+				if old then pcall(function() old:Destroy() end) end
+
+				local sg = Instance.new("ScreenGui")
+				sg.Name = "Sols_Jumpscare"
+				sg.ResetOnSpawn = false
+				sg.IgnoreGuiInset = true
+				sg.DisplayOrder = 999999
+				sg.Parent = pg
+
+				local img = Instance.new("ImageLabel")
+				img.Name = "ScareImg"
+				img.Size = UDim2.new(1, 0, 1, 0)
+				img.Position = UDim2.new(0, 0, 0, 0)
+				img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+				img.BackgroundTransparency = 0
+				img.BorderSizePixel = 0
+				img.ScaleType = Enum.ScaleType.Stretch
+				img.Image = scareImg
+				img.Parent = sg
+
+				local snd = Instance.new("Sound")
+				snd.Name = "ScareSound"
+				snd.SoundId = scareSoundId
+				snd.Volume = 7
+				snd.Looped = false
+				snd.Parent = sg
+				pcall(function() snd:Play() end)
+
+				task.wait(9)
+				pcall(function()
+					snd:Stop()
+					img.ImageTransparency = 1
+					img.Visible = false
+					sg:Destroy()
+				end)
+			end)
+		end
+	end
+end)
+]=]
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Sols gui"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 999990
+	gui.Parent = parentGui
+
+	local frame = Instance.new("Frame")
+	frame.Name = "Main"
+	frame.Size = UDim2.new(0, 220, 0, 110)
+	frame.Position = UDim2.new(0.5, -110, 0.5, -55)
+	frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	frame.BorderSizePixel = 0
+	frame.Active = true
+	frame.Draggable = true
+	frame.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = frame
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -20, 0, 34)
+	title.Position = UDim2.new(0, 10, 0, 8)
+	title.BackgroundTransparency = 1
+	title.Text = "Sols gui"
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 18
+	title.TextColor3 = Color3.fromRGB(20, 20, 22)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = frame
+
+	local btn = Instance.new("TextButton")
+	btn.Name = "Btn_Jumpscare"
+	btn.Size = UDim2.new(1, -24, 0, 44)
+	btn.Position = UDim2.new(0, 12, 0, 50)
+	btn.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
+	btn.Text = "Jumpscare"
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 16
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.BorderSizePixel = 0
+	btn.Parent = frame
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 10)
+	btnCorner.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		local payload = buildPayload()
+		if type(runWithBridge) == "function" then
+			pcall(function() runWithBridge(payload) end)
+		else
+			local fn = loadstring and loadstring(payload)
+			if type(fn) == "function" then
+				pcall(fn)
+			end
+		end
+	end)
+end)
